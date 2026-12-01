@@ -207,15 +207,16 @@ def format_message(alert):
     # Bot B uses a compact Telegram layout; efficacy and approval remain
     # explicitly unavailable until an independent OOS gate is passed.
     if str(agent).startswith("Bot B"):
+        change_text = f"{change}%" if alert.get("change_pct") is not None else "N/D"
         return (
-            f"DOT CRIPTO | BOT B\\n\\n"
-            f"{symbol} · {raw_timeframe}\\n"
-            f"SINAL: QUEDA EXPRESSIVA\\n"
-            f"Variação: {change}% · Volume: {relative_volume or 'N/A'}x\\n"
-            f"Preço: US$ {price}\\n\\n"
-            "Calibração: NÃO CALIBRADA\\n"
-            "Eficácia: N/A (não comprovada)\\n"
-            "Aprovação: NÃO APROVADA\\n\\n"
+            f"DOT CRIPTO | BOT B\n\n"
+            f"{symbol} · {raw_timeframe}\n"
+            f"SINAL: QUEDA EXPRESSIVA\n"
+            f"Variação: {change_text} · Volume: {relative_volume if relative_volume is not None else 'N/A'}x\n"
+            f"Preço: US$ {price}\n\n"
+            "Calibração: NÃO CALIBRADA\n"
+            "Eficácia: N/A (não comprovada)\n"
+            "Aprovação: NÃO APROVADA\n\n"
             "Informativo. Não é recomendação nem ordem de venda."
         )
 
