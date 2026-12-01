@@ -663,7 +663,7 @@ def scan_new_launches(cfg):
         "security_limit_skipped": 0,
         "pending_discovery_alerts": 0,
         "approved_alerts": 0,
-        "unsupported_adapter_skipped": 0,
+        "adapter_unvalidated_screened": 0,
     }
 
     if bool(env.get("goplus_app_key")) != bool(env.get("goplus_app_secret")):
@@ -678,6 +678,11 @@ def scan_new_launches(cfg):
     # enforced by the runner; it must never suppress discovery or screening.
     discovery_networks = settings.get("discovery_networks") or settings.get("networks", [])
     max_discovery_pages = max(1, min(5, int(settings.get("discovery_max_pages", 1))))
+    adapter_networks = set(settings.get("networks") or [])
+    adapter_dexes = {
+        str(value).strip().casefold()
+        for value in settings.get("alert_eligible_dexes", ["Pancakeswap V2 (BSC)"])
+    }
     for network in discovery_networks:
         network_slug = gecko_network_id(network)
         network_summary[network] = {
@@ -736,8 +741,16 @@ def scan_new_launches(cfg):
                 "transactions_24h_raw": pool.get("txns_24h"),
                 "market_filter_result": "not_evaluated",
                 "market_filter_reason": None,
+                "onchain_adapter_status": (
+                    "validated_scope"
+                    if network in adapter_networks and dex_name.strip().casefold() in adapter_dexes
+                    else "not_validated_screen_only"
+                ),
+                "screening_route": "market_filters_then_goplus_if_eligible",
             }
             pool_diagnostic_records.append(pool_record)
+            if pool_record["onchain_adapter_status"] == "not_validated_screen_only":
+                diagnostics["adapter_unvalidated_screened"] += 1
             # Do not gate market screening on adapter coverage. GoPlus supports
             # chain-level token checks independently of the pool's DEX adapter.
             # The runner still blocks Telegram unless the exact on-chain adapter
