@@ -60,24 +60,30 @@ class BotFAdapterScopeTests(unittest.TestCase):
             pool = self._pool(network, dex)
             with (
                 patch("app.new_launches.fetch_new_pools", return_value=[pool]),
-                patch("app.new_launches.goplus_token_security") as goplus,
+                patch("app.new_launches.goplus_token_security", return_value={
+                    "is_honeypot": "0", "cannot_buy": "0", "cannot_sell_all": "0",
+                    "is_blacklisted": "0", "malicious_address": "0", "is_open_source": "1",
+                    "is_in_dex": "1", "buy_tax": "0.01", "sell_tax": "0.01",
+                    "holder_count": "100",
+                }) as goplus,
                 patch("app.new_launches.time.sleep"),
                 patch("app.new_launches.POOL_DIAGNOSTICS_PATH", root / "diagnostics.json"),
                 patch("app.new_launches.API_METRICS_PATH", root / "metrics.jsonl"),
             ):
                 alerts = scan_new_launches(cfg)
             self.assertEqual(alerts, [])
-            goplus.assert_not_called()
+            goplus.assert_called_once()
             self.assertEqual(_load_seen(root / "data" / "seen.json"), set())
             diagnostic = json.loads((root / "diagnostics.json").read_text(encoding="utf-8"))
             record = next(item for item in diagnostic["pools"] if item["pool_id"] == pool["pool_id"])
-            self.assertEqual(record["market_filter_result"], "unsupported_adapter")
-            self.assertIn("fora da deduplicação", record["market_filter_reason"])
+            self.assertEqual(record["market_filter_result"], "passed")
+            self.assertEqual(record["onchain_adapter_status"], "not_validated_screen_only")
+            self.assertEqual(record["screening_route"], "market_filters_then_goplus_if_eligible")
 
-    def test_non_bsc_candidate_is_not_sent_to_goplus_or_marked_seen(self):
+    def test_non_bsc_candidate_is_screened_by_goplus_but_not_marked_seen(self):
         self._assert_candidate_is_not_consumed("eth", "Uniswap V2")
 
-    def test_non_pancakeswap_v2_candidate_on_bsc_is_not_consumed(self):
+    def test_non_pancakeswap_v2_candidate_on_bsc_is_screened_but_not_marked_seen(self):
         self._assert_candidate_is_not_consumed("bsc", "Pancakeswap V3 (BSC)")
 
 
