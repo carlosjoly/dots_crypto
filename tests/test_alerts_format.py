@@ -92,16 +92,17 @@ class AlertFormattingTests(unittest.TestCase):
         message = format_message(alert)
         self.assertEqual(
             message,
-            "DOT CRIPTO | BOT B\\n\\n"
-            "ETH/USDT · 15m\\n"
-            "SINAL: QUEDA EXPRESSIVA\\n"
-            "Variação: -2,140% · Volume: 2,30x\\n"
-            "Preço: US$ 2.251,94\\n\\n"
-            "Calibração: NÃO CALIBRADA\\n"
-            "Eficácia: N/A (não comprovada)\\n"
-            "Aprovação: NÃO APROVADA\\n\\n"
+            "DOT CRIPTO | BOT B\n\n"
+            "ETH/USDT · 15m\n"
+            "SINAL: QUEDA EXPRESSIVA\n"
+            "Variação: -2,140% · Volume: 2,30x\n"
+            "Preço: US$ 2.251,94\n\n"
+            "Calibração: NÃO CALIBRADA\n"
+            "Eficácia: N/A (não comprovada)\n"
+            "Aprovação: NÃO APROVADA\n\n"
             "Informativo. Não é recomendação nem ordem de venda."
         )
+        self.assertNotIn("\\n", message)
         self.assertNotIn("RISCO:", message)
         self.assertNotIn("Horário da coleta:", message)
 
