@@ -79,6 +79,45 @@ class AlertFormattingTests(unittest.TestCase):
         message = format_message(alert)
         self.assertIn("STATUS: EXPERIMENTAL — NÃO APROVADO PARA EXECUÇÃO.", message)
 
+
+    def test_bot_b_uses_compact_message_and_explicit_unvalidated_status(self):
+        alert = dict(
+            self.alert,
+            agent="Bot B — Quedas expressivas",
+            signal="movimento de baixa",
+            change_pct=-2.14,
+            relative_volume=2.3,
+            validation_status="experimental",
+            execution_eligible=False,
+        )
+        message = format_message(alert)
+        self.assertEqual(
+            message,
+            "DOT CRIPTO | BOT B\\n\\n"
+            "ETH/USDT · 15m\\n"
+            "SINAL: QUEDA EXPRESSIVA\\n"
+            "Variação: -2,140% · Volume: 2,30x\\n"
+            "Preço: US$ 2.251,94\\n\\n"
+            "Calibração: NÃO CALIBRADA\\n"
+            "Eficácia: N/A (não comprovada)\\n"
+            "Aprovação: NÃO APROVADA\\n\\n"
+            "Informativo. Não é recomendação nem ordem de venda."
+        )
+        self.assertNotIn("RISCO:", message)
+        self.assertNotIn("Horário da coleta:", message)
+
+    def test_bot_b_uses_na_when_metrics_are_missing(self):
+        alert = dict(
+            self.alert,
+            agent="Bot B — Quedas expressivas",
+            change_pct=None,
+            relative_volume=None,
+        )
+        message = format_message(alert)
+        self.assertIn("Variação: N/D · Volume: N/Ax", message)
+        self.assertIn("Eficácia: N/A (não comprovada)", message)
+        self.assertIn("Aprovação: NÃO APROVADA", message)
+
     def test_does_not_mutate_original_alert(self):
         original = dict(self.alert)
         format_message(self.alert)
