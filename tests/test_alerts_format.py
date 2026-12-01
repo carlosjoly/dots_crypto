@@ -26,8 +26,8 @@ class AlertFormattingTests(unittest.TestCase):
 
     def test_uses_real_line_breaks_and_brazilian_numbers(self):
         message = format_message(self.alert)
-        self.assertIn("\\n\\nAtivo: ETH/USDT", message)
-        self.assertNotIn("\\\\n", message)
+        self.assertIn("\n\nAtivo: ETH/USDT", message)
+        self.assertNotIn("\\n", message)
         self.assertIn("Preço de referência: US$ 2.251,94", message)
         self.assertIn("- Variação: +0,047%.", message)
         self.assertIn("- RSI: 56,3.", message)
