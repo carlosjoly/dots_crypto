@@ -36,6 +36,13 @@ class ActiveAgentsFormattingTests(unittest.TestCase):
             with self.subTest(agent=agent):
                 alert = dict(self.BASE, agent=agent, signal=signal, reason=reason)
                 message = format_message(alert)
+                if agent.startswith("Bot B"):
+                    self.assertIn("DOT CRIPTO | BOT B", message)
+                    self.assertIn("Calibração: NÃO CALIBRADA", message)
+                    self.assertIn("Eficácia: N/A (não comprovada)", message)
+                    self.assertIn("Aprovação: NÃO APROVADA", message)
+                    self.assertNotIn("Motivos:", message)
+                    continue
                 self.assertIn(f"DOT CRIPTO | {agent.upper()}", message)
                 self.assertIn("Ativo: BTC/USDT", message)
                 self.assertIn("Período: 15 minutos", message)
