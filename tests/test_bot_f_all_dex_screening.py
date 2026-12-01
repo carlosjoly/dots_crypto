@@ -83,11 +83,14 @@ class AllDiscoveredPoolsScreeningTests(unittest.TestCase):
             self.assertEqual(len(payload["pools"]), len(cases))
             self.assertTrue(all(p["market_filter_result"] == "passed" for p in payload["pools"]))
             self.assertTrue(all(
-                "sem adaptador on-chain" not in (p.get("market_filter_reason") or "")
+                p["onchain_adapter_status"] == "not_validated_screen_only"
+                for p in payload["pools"]
+            ))
+            self.assertTrue(all(
+                p["screening_route"] == "market_filters_then_goplus_if_eligible"
                 for p in payload["pools"]
             ))
             # Missing LP proof is still a security review outcome, not an approval.
-            self.assertTrue(all(p["market_filter_result"] == "passed" for p in payload["pools"]))
 
 
 if __name__ == "__main__":
