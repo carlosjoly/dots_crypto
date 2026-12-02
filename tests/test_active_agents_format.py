@@ -96,5 +96,36 @@ class ActiveAgentsFormattingTests(unittest.TestCase):
                 self.assertNotIn("com;", message.lower())
 
 
+    def test_bot_d_missing_metrics_remain_explicit_and_unapproved(self):
+        alert = dict(
+            self.BASE,
+            agent="Bot D — Rompimentos",
+            signal="possível rompimento de resistência",
+            change_pct=None,
+            relative_volume=None,
+        )
+        message = format_message(alert)
+        self.assertIn("Variação: N/D · Volume: N/Ax", message)
+        self.assertIn("Calibração: NÃO CALIBRADA", message)
+        self.assertIn("Eficácia: N/A (não comprovada)", message)
+        self.assertIn("Aprovação: NÃO APROVADA", message)
+
+    def test_bot_e_missing_metrics_and_references_are_not_invented(self):
+        alert = dict(
+            self.BASE,
+            agent="Bot E — Swing trade",
+            signal="configuração potencial de alta",
+            reason="Configuração experimental sem referências calculadas.",
+            change_pct=None,
+            relative_volume=None,
+        )
+        message = format_message(alert)
+        self.assertIn("Variação: N/D · Volume: N/Ax", message)
+        self.assertIn("Invalidação (indicativa): US$ N/D", message)
+        self.assertIn("Objetivo (ilustrativo): US$ N/D", message)
+        self.assertIn("Eficácia: N/A (não comprovada)", message)
+        self.assertIn("Aprovação: NÃO APROVADA", message)
+
+
 if __name__ == "__main__":
     unittest.main()
