@@ -214,7 +214,7 @@ def format_message(alert):
             "Calibração: NÃO CALIBRADA\n"
             "Eficácia: N/A (não comprovada)\n"
             "Aprovação: NÃO APROVADA\n\n"
-            "risco: informativo\\n"
+            "risco: informativo\n"
             "Alerta: informativo"
         )
 
@@ -242,7 +242,7 @@ def format_message(alert):
             "Calibração: NÃO CALIBRADA\n"
             "Eficácia: N/A (não comprovada)\n"
             "Aprovação: NÃO APROVADA\n\n"
-            "risco: informativo\\n"
+            "risco: informativo\n"
             "Alerta: informativo"
         )
 
@@ -324,8 +324,7 @@ def format_message(alert):
         f"{extra_section}\n\n"
         f"CONFIANÇA: {confidence}.\n"
         f"{validation_status_block}"
-        f"RISCO: {risk}\n\n"
+        "risco: informativo\n\n"
         f"Horário da coleta: {candle_time}.\n\n"
-        "Alerta exclusivamente informativo. Não constitui recomendação de investimento, "
-        "não executa ordens e não garante resultados."
+        "Alerta: informativo"
     )
