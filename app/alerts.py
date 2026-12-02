@@ -199,9 +199,6 @@ def format_message(alert):
     change = _number(alert.get("change_pct"), 3, signed=True)
     atr = _number(alert.get("atr"), 2)
     confidence = alert.get("confidence") or "Não calibrada"
-    risk = alert.get("risk_note") or (
-        "Sinal preliminar. Verifique custos, liquidez, spread e contexto de mercado."
-    )
     candle_time = _time_brasilia(alert.get("candle_time_utc"))
 
     # Bot B uses a compact Telegram layout; efficacy and approval remain
@@ -217,7 +214,8 @@ def format_message(alert):
             "Calibração: NÃO CALIBRADA\n"
             "Eficácia: N/A (não comprovada)\n"
             "Aprovação: NÃO APROVADA\n\n"
-            "Informativo. Não é recomendação nem ordem de venda."
+            "risco: informativo\\n"
+            "Alerta: informativo"
         )
 
     # Bots D and E use the same compact, research-only Telegram format as Bot B.
@@ -244,7 +242,8 @@ def format_message(alert):
             "Calibração: NÃO CALIBRADA\n"
             "Eficácia: N/A (não comprovada)\n"
             "Aprovação: NÃO APROVADA\n\n"
-            "Informativo. Não é recomendação nem ordem de operação."
+            "risco: informativo\\n"
+            "Alerta: informativo"
         )
 
     reason_lines = "\n".join(f"- {item}" for item in reasons)
