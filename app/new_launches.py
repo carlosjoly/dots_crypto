@@ -239,6 +239,13 @@ def fetch_new_pools(network, page=1):
              network, gecko_network, len(pools))
     return pools
 
+def discovery_page_limit(settings, network, default_pages=1):
+    """Resolve a bounded per-network page depth without changing market/security gates."""
+    overrides = settings.get("discovery_max_pages_by_network") or {}
+    requested = overrides.get(network, default_pages) if isinstance(overrides, dict) else default_pages
+    return max(1, min(5, int(requested)))
+
+
 def fetch_discovery_pools(network, max_pages=1):
     """Collect a bounded number of GeckoTerminal pages and deduplicate exact pool IDs."""
     page_limit = max(1, min(5, int(max_pages)))
@@ -697,7 +704,8 @@ def scan_new_launches(cfg):
             log.warning("Bot F: rede sem mapeamento GoPlus, ignorada: %s", network)
             continue
         try:
-            pools = fetch_discovery_pools(network, max_pages=max_discovery_pages)
+            network_page_limit = discovery_page_limit(settings, network, max_discovery_pages)
+            pools = fetch_discovery_pools(network, max_pages=network_page_limit)
             network_summary[network]["pools"] = len(pools)
             diagnostics["pools_received"] += len(pools)
             network_summary[network]["status"] = "collected"
