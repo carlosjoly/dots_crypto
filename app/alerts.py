@@ -226,24 +226,24 @@ def format_message(alert):
         change_text = f"{change}%" if alert.get("change_pct") is not None else "N/D"
         volume_text = relative_volume if relative_volume is not None else "N/A"
         compact = (
-            f"DOT CRIPTO | {str(agent).upper()}\\n\\n"
-            f"{symbol} · {raw_timeframe}\\n"
-            f"SINAL: {str(signal).upper()}\\n"
-            f"Variação: {change_text} · Volume: {volume_text}x\\n"
-            f"Preço: US$ {price}\\n"
+            f"DOT CRIPTO | {str(agent).upper()}\n\n"
+            f"{symbol} · {raw_timeframe}\n"
+            f"SINAL: {str(signal).upper()}\n"
+            f"Variação: {change_text} · Volume: {volume_text}x\n"
+            f"Preço: US$ {price}\n"
         )
         if str(agent).startswith("Bot E"):
             invalidation_text = _number(invalidation, 2) if invalidation is not None else "N/D"
             target_text = _number(target, 2) if target is not None else "N/D"
             compact += (
-                f"Invalidação (indicativa): US$ {invalidation_text}\\n"
-                f"Objetivo (ilustrativo): US$ {target_text}\\n"
+                f"Invalidação (indicativa): US$ {invalidation_text}\n"
+                f"Objetivo (ilustrativo): US$ {target_text}\n"
             )
         return (
-            compact + "\\n"
-            "Calibração: NÃO CALIBRADA\\n"
-            "Eficácia: N/A (não comprovada)\\n"
-            "Aprovação: NÃO APROVADA\\n\\n"
+            compact + "\n"
+            "Calibração: NÃO CALIBRADA\n"
+            "Eficácia: N/A (não comprovada)\n"
+            "Aprovação: NÃO APROVADA\n\n"
             "Informativo. Não é recomendação nem ordem de operação."
         )
 
