@@ -43,6 +43,20 @@ class ActiveAgentsFormattingTests(unittest.TestCase):
                     self.assertIn("Aprovação: NÃO APROVADA", message)
                     self.assertNotIn("Motivos:", message)
                     continue
+                if agent.startswith(("Bot D", "Bot E")):
+                    self.assertIn(f"DOT CRIPTO | {agent.upper()}", message)
+                    self.assertIn("BTC/USDT · 15m", message)
+                    self.assertIn(f"SINAL: {signal.upper()}", message)
+                    self.assertIn("Variação: +0,023% · Volume: 1,13x", message)
+                    self.assertIn("Preço: US$ 77.644,01", message)
+                    self.assertIn("Calibração: NÃO CALIBRADA", message)
+                    self.assertIn("Eficácia: N/A (não comprovada)", message)
+                    self.assertIn("Aprovação: NÃO APROVADA", message)
+                    self.assertNotIn("Motivos:", message)
+                    self.assertNotIn("RISCO:", message)
+                    self.assertNotIn("CONFIANÇA:", message)
+                    self.assertNotIn("\\n", message)
+                    continue
                 self.assertIn(f"DOT CRIPTO | {agent.upper()}", message)
                 self.assertIn("Ativo: BTC/USDT", message)
                 self.assertIn("Período: 15 minutos", message)
@@ -66,8 +80,8 @@ class ActiveAgentsFormattingTests(unittest.TestCase):
                 alert = dict(self.BASE, agent=agent, signal=signal, reason=reason)
                 message = format_message(alert)
                 if agent.startswith("Bot E"):
-                    self.assertIn("- Invalidação: US$ 77.522,04.", message)
-                    self.assertIn("- Objetivo ilustrativo: US$ 77.826,96.", message)
+                    self.assertIn("Invalidação (indicativa): US$ 77.522,04", message)
+                    self.assertIn("Objetivo (ilustrativo): US$ 77.826,96", message)
                 else:
                     self.assertNotIn("Invalidação:", message)
                     self.assertNotIn("Objetivo ilustrativo:", message)
@@ -80,6 +94,37 @@ class ActiveAgentsFormattingTests(unittest.TestCase):
                 message = format_message(alert)
                 self.assertNotIn("com .", message.lower())
                 self.assertNotIn("com;", message.lower())
+
+
+    def test_bot_d_missing_metrics_remain_explicit_and_unapproved(self):
+        alert = dict(
+            self.BASE,
+            agent="Bot D — Rompimentos",
+            signal="possível rompimento de resistência",
+            change_pct=None,
+            relative_volume=None,
+        )
+        message = format_message(alert)
+        self.assertIn("Variação: N/D · Volume: N/Ax", message)
+        self.assertIn("Calibração: NÃO CALIBRADA", message)
+        self.assertIn("Eficácia: N/A (não comprovada)", message)
+        self.assertIn("Aprovação: NÃO APROVADA", message)
+
+    def test_bot_e_missing_metrics_and_references_are_not_invented(self):
+        alert = dict(
+            self.BASE,
+            agent="Bot E — Swing trade",
+            signal="configuração potencial de alta",
+            reason="Configuração experimental sem referências calculadas.",
+            change_pct=None,
+            relative_volume=None,
+        )
+        message = format_message(alert)
+        self.assertIn("Variação: N/D · Volume: N/Ax", message)
+        self.assertIn("Invalidação (indicativa): US$ N/D", message)
+        self.assertIn("Objetivo (ilustrativo): US$ N/D", message)
+        self.assertIn("Eficácia: N/A (não comprovada)", message)
+        self.assertIn("Aprovação: NÃO APROVADA", message)
 
 
 if __name__ == "__main__":
