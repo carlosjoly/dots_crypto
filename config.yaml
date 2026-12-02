@@ -51,6 +51,10 @@ launches:
   # Adapter coverage is a separate final on-chain/Telegram authorization gate.
   discovery_networks: ["eth", "base", "bsc", "arbitrum", "polygon_pos", "optimism", "avalanche"]
   discovery_max_pages: 2
+  # BSC new_pools can be dominated by very recent pools; inspect up to 100 entries
+  # without weakening the age, liquidity, volume, transaction or security gates.
+  discovery_max_pages_by_network:
+    bsc: 5
   # Legacy allow-list retained for compatibility; it does not suppress screening.
   # Final Telegram authorization remains hard-coded to the validated BSC/PancakeSwap V2 verifier.
   networks: ["bsc"]
