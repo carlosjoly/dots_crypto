@@ -2,10 +2,18 @@
 import unittest
 from unittest.mock import patch
 
-from app.new_launches import fetch_discovery_pools
+from app.new_launches import discovery_page_limit, fetch_discovery_pools
 
 
 class DiscoveryCoverageTests(unittest.TestCase):
+    def test_per_network_page_depth_is_bounded_and_keeps_default(self):
+        settings = {"discovery_max_pages_by_network": {"bsc": 5, "eth": 3}}
+        self.assertEqual(discovery_page_limit(settings, "bsc", 2), 5)
+        self.assertEqual(discovery_page_limit(settings, "eth", 2), 3)
+        self.assertEqual(discovery_page_limit(settings, "base", 2), 2)
+        self.assertEqual(discovery_page_limit({"discovery_max_pages_by_network": {"bsc": 99}}, "bsc", 2), 5)
+        self.assertEqual(discovery_page_limit({}, "bsc", 2), 2)
+
     @patch("app.new_launches.time.sleep")
     @patch("app.new_launches.fetch_new_pools")
     def test_fetches_bounded_pages_and_deduplicates_exact_pool_ids(self, fetch, _sleep):
