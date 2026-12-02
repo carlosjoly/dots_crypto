@@ -103,7 +103,7 @@ class AlertFormattingTests(unittest.TestCase):
             "Calibração: NÃO CALIBRADA\n"
             "Eficácia: N/A (não comprovada)\n"
             "Aprovação: NÃO APROVADA\n\n"
-            "risco: informativo\\n"
+            "risco: informativo\n"
             "Alerta: informativo"
         )
         self.assertNotIn("\\n", message)
