@@ -6,7 +6,7 @@ from app.alerts import format_message
 class AlertFormattingTests(unittest.TestCase):
     def setUp(self):
         self.alert = {
-            "agent": "Bot E — Swing trade",
+            "agent": "Test Agent — Formatação geral",
             "symbol": "ETHUSDT",
             "timeframe": "15m",
             "price": 2251.94,
