@@ -38,6 +38,9 @@ class AlertFormattingTests(unittest.TestCase):
         self.assertIn("- Invalidação: US$ 2.246,95.", message)
         self.assertIn("- Objetivo ilustrativo: US$ 2.259,43.", message)
         self.assertIn("Período: 15 minutos", message)
+        self.assertIn("risco: informativo", message)
+        self.assertTrue(message.endswith("Alerta: informativo"))
+        self.assertNotIn("precisam ser verificados", message)
 
     def test_reasons_and_technical_references_are_separate(self):
         message = format_message(self.alert)
@@ -100,10 +103,12 @@ class AlertFormattingTests(unittest.TestCase):
             "Calibração: NÃO CALIBRADA\n"
             "Eficácia: N/A (não comprovada)\n"
             "Aprovação: NÃO APROVADA\n\n"
-            "Informativo. Não é recomendação nem ordem de venda."
+            "risco: informativo\n"
+            "Alerta: informativo"
         )
         self.assertNotIn("\\n", message)
-        self.assertNotIn("RISCO:", message)
+        self.assertIn("risco: informativo", message)
+        self.assertTrue(message.endswith("Alerta: informativo"))
         self.assertNotIn("Horário da coleta:", message)
 
     def test_bot_b_uses_na_when_metrics_are_missing(self):
@@ -117,6 +122,8 @@ class AlertFormattingTests(unittest.TestCase):
         self.assertIn("Variação: N/D · Volume: N/Ax", message)
         self.assertIn("Eficácia: N/A (não comprovada)", message)
         self.assertIn("Aprovação: NÃO APROVADA", message)
+        self.assertIn("risco: informativo", message)
+        self.assertTrue(message.endswith("Alerta: informativo"))
 
     def test_does_not_mutate_original_alert(self):
         original = dict(self.alert)
