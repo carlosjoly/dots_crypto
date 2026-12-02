@@ -43,6 +43,20 @@ class ActiveAgentsFormattingTests(unittest.TestCase):
                     self.assertIn("Aprovação: NÃO APROVADA", message)
                     self.assertNotIn("Motivos:", message)
                     continue
+                if agent.startswith(("Bot D", "Bot E")):
+                    self.assertIn(f"DOT CRIPTO | {agent.upper()}", message)
+                    self.assertIn("BTC/USDT · 15m", message)
+                    self.assertIn(f"SINAL: {signal.upper()}", message)
+                    self.assertIn("Variação: +0,023% · Volume: 1,13x", message)
+                    self.assertIn("Preço: US$ 77.644,01", message)
+                    self.assertIn("Calibração: NÃO CALIBRADA", message)
+                    self.assertIn("Eficácia: N/A (não comprovada)", message)
+                    self.assertIn("Aprovação: NÃO APROVADA", message)
+                    self.assertNotIn("Motivos:", message)
+                    self.assertNotIn("RISCO:", message)
+                    self.assertNotIn("CONFIANÇA:", message)
+                    self.assertNotIn("\\n", message)
+                    continue
                 self.assertIn(f"DOT CRIPTO | {agent.upper()}", message)
                 self.assertIn("Ativo: BTC/USDT", message)
                 self.assertIn("Período: 15 minutos", message)
@@ -66,8 +80,8 @@ class ActiveAgentsFormattingTests(unittest.TestCase):
                 alert = dict(self.BASE, agent=agent, signal=signal, reason=reason)
                 message = format_message(alert)
                 if agent.startswith("Bot E"):
-                    self.assertIn("- Invalidação: US$ 77.522,04.", message)
-                    self.assertIn("- Objetivo ilustrativo: US$ 77.826,96.", message)
+                    self.assertIn("Invalidação (indicativa): US$ 77.522,04", message)
+                    self.assertIn("Objetivo (ilustrativo): US$ 77.826,96", message)
                 else:
                     self.assertNotIn("Invalidação:", message)
                     self.assertNotIn("Objetivo ilustrativo:", message)
