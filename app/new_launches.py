@@ -701,6 +701,8 @@ def scan_new_launches(cfg):
         "approved_alerts": 0,
         "adapter_unvalidated_screened": 0,
         "goplus_auth_configured": False,
+        "priority_queue_market_eligible": 0,
+        "priority_queue_validated_adapter": 0,
     }
 
     if bool(env.get("goplus_app_key")) != bool(env.get("goplus_app_secret")):
@@ -854,6 +856,9 @@ def scan_new_launches(cfg):
                 else "P1_SCREEN_ONLY_ADAPTER"
             )
             diagnostics["market_eligible"] += 1
+            diagnostics["priority_queue_market_eligible"] += 1
+            if pool_record["onchain_adapter_status"] == "validated_scope":
+                diagnostics["priority_queue_validated_adapter"] += 1
             network_summary[network]["market_eligible"] += 1
             checked_this_cycle.add(identity)
 
@@ -985,9 +990,12 @@ def scan_new_launches(cfg):
     log.info("Bot F diagnóstico ciclo: %s", json.dumps(diagnostics, ensure_ascii=False, sort_keys=True))
     log.info(
         "Bot F resumo ciclo: redes=%d; pools=%d; verificações_GoPlus=%d; "
-        "pendentes_revisão=%d; aprovados=%d; rejeitados=%d; erros_GoPlus=%d.",
+        "pendentes_revisão=%d; aprovados=%d; rejeitados=%d; erros_GoPlus=%d; "
+        "fila_prioritária=%d; fila_com_adaptador_validado=%d.",
         len(network_summary), diagnostics["pools_received"], diagnostics["goplus_attempted"],
         diagnostics["pending_discovery_alerts"], diagnostics["approved_alerts"],
         diagnostics["goplus_rejected"], diagnostics["goplus_errors"],
+        diagnostics["priority_queue_market_eligible"],
+        diagnostics["priority_queue_validated_adapter"],
     )
     return alerts
