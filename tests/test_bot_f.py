@@ -585,8 +585,9 @@ class BotFScreeningTests(unittest.TestCase):
             self.assertEqual(group["invalid"], 1)
             self.assertEqual(group["below_minimum"], 1)
             self.assertEqual(group["passed"], 1)
-            self.assertEqual(payload["pools"][0]["liquidity_raw_usd"], None)
-            self.assertEqual(payload["pools"][0]["market_filter_reason"], "liquidez ausente no fornecedor")
+            missing_pool = next(pool for pool in payload["pools"] if pool["pool_id"] == "eth_missing")
+            self.assertIsNone(missing_pool["liquidity_raw_usd"])
+            self.assertEqual(missing_pool["market_filter_reason"], "liquidez ausente no fornecedor")
 
     @patch("app.new_launches.time.sleep")
     @patch("app.new_launches.fetch_new_pools")
