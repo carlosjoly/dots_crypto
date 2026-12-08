@@ -464,6 +464,35 @@ def _market_eligibility(pool, cfg, now=None):
         return False, "número de transações de 24h abaixo do mínimo ou não informado"
     return True, "filtros básicos de mercado aprovados"
 
+
+
+def _candidate_priority_key(pool, network, cfg, adapter_networks, adapter_dexes, now=None):
+    """Order work only; this score never changes market/security approval gates."""
+    eligible, _ = _market_eligibility(pool, cfg, now)
+    dex_name = str(pool.get("dex") or "N/D").strip().casefold()
+    has_validated_adapter = network in adapter_networks and dex_name in adapter_dexes
+    liquidity = _number(pool.get("liquidity_usd")) or 0.0
+    volume = _number(pool.get("volume_24h_usd")) or 0.0
+    txns = pool.get("txns_24h") or {}
+    txn_count = 0.0
+    if isinstance(txns, dict):
+        buys = _number(txns.get("buys"))
+        sells = _number(txns.get("sells"))
+        if buys is not None and sells is not None:
+            txn_count = buys + sells
+    # Market-qualified pools are examined first; among them, the validated
+    # adapter scope gets first access to the bounded GoPlus budget. Remaining
+    # candidates are ranked by observed market depth, never by missing data.
+    return (
+        0 if eligible else 1,
+        0 if has_validated_adapter else 1,
+        -liquidity,
+        -volume,
+        -txn_count,
+        str(pool.get("pool_id") or ""),
+    )
+
+
 def _load_seen(path):
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -671,6 +700,9 @@ def scan_new_launches(cfg):
         "pending_discovery_alerts": 0,
         "approved_alerts": 0,
         "adapter_unvalidated_screened": 0,
+        "goplus_auth_configured": False,
+        "priority_queue_market_eligible": 0,
+        "priority_queue_validated_adapter": 0,
     }
 
     if bool(env.get("goplus_app_key")) != bool(env.get("goplus_app_secret")):
@@ -690,6 +722,20 @@ def scan_new_launches(cfg):
         str(value).strip().casefold()
         for value in settings.get("alert_eligible_dexes", ["Pancakeswap V2 (BSC)"])
     }
+    # Spend the bounded security-check budget first on pools whose exact
+    # network/DEX already has a validated on-chain authorization adapter.
+    discovery_networks = sorted(
+        discovery_networks,
+        key=lambda item: (0 if item in adapter_networks else 1, str(item)),
+    )
+    diagnostics["goplus_auth_configured"] = bool(
+        env.get("goplus_app_key") and env.get("goplus_app_secret")
+    )
+    if not diagnostics["goplus_auth_configured"]:
+        log.warning(
+            "Bot F GoPlus: credenciais de aplicação não configuradas; "
+            "consultas públicas podem ter limites menores. Nenhum critério será relaxado."
+        )
     for network in discovery_networks:
         network_slug = gecko_network_id(network)
         network_summary[network] = {
@@ -717,6 +763,12 @@ def scan_new_launches(cfg):
         finally:
             time.sleep(REQUEST_INTERVAL_SECONDS)
 
+        pools = sorted(
+            pools,
+            key=lambda item: _candidate_priority_key(
+                item, network, cfg, adapter_networks, adapter_dexes, now
+            ),
+        )
         for pool in pools:
             liquidity_class, parsed_liquidity = _classify_liquidity(
                 pool.get("liquidity_usd"), settings["min_liquidity_usd"]
@@ -763,18 +815,9 @@ def scan_new_launches(cfg):
             # chain-level token checks independently of the pool's DEX adapter.
             # The runner still blocks Telegram unless the exact on-chain adapter
             # and independent LP verifier are validated for that network/DEX.
-            token = _select_token(pool, settings["quote_symbols"])
-            if not token:
-                diagnostics["invalid_token_or_address"] += 1
-                continue
-            identity = f"{chain_id}:{token['address']}"
-            if identity in seen or identity in checked_this_cycle:
-                diagnostics["already_seen"] += 1
-                continue
-            if not _review_recheck_due(identity, review_state, now, review_recheck_minutes):
-                diagnostics["review_cooldown"] += 1
-                continue
-
+            # Evaluate and persist market filters for every discovered pool before
+            # token-level deduplication. Multiple pools may represent the same token;
+            # one duplicate must not leave the other pool diagnostics unevaluated.
             eligible, market_reason = _market_eligibility(pool, cfg, now)
             if not eligible:
                 pool_record["market_filter_result"] = "rejected"
@@ -798,7 +841,28 @@ def scan_new_launches(cfg):
 
             pool_record["market_filter_result"] = "passed"
             pool_record["market_filter_reason"] = market_reason
+            pool_record["screening_priority"] = (
+                "P0_VALIDATED_ADAPTER"
+                if pool_record["onchain_adapter_status"] == "validated_scope"
+                else "P1_SCREEN_ONLY_ADAPTER"
+            )
+
+            token = _select_token(pool, settings["quote_symbols"])
+            if not token:
+                diagnostics["invalid_token_or_address"] += 1
+                continue
+            identity = f"{chain_id}:{token['address']}"
+            if identity in seen or identity in checked_this_cycle:
+                diagnostics["already_seen"] += 1
+                continue
+            if not _review_recheck_due(identity, review_state, now, review_recheck_minutes):
+                diagnostics["review_cooldown"] += 1
+                continue
+
             diagnostics["market_eligible"] += 1
+            diagnostics["priority_queue_market_eligible"] += 1
+            if pool_record["onchain_adapter_status"] == "validated_scope":
+                diagnostics["priority_queue_validated_adapter"] += 1
             network_summary[network]["market_eligible"] += 1
             checked_this_cycle.add(identity)
 
@@ -930,9 +994,12 @@ def scan_new_launches(cfg):
     log.info("Bot F diagnóstico ciclo: %s", json.dumps(diagnostics, ensure_ascii=False, sort_keys=True))
     log.info(
         "Bot F resumo ciclo: redes=%d; pools=%d; verificações_GoPlus=%d; "
-        "pendentes_revisão=%d; aprovados=%d; rejeitados=%d; erros_GoPlus=%d.",
+        "pendentes_revisão=%d; aprovados=%d; rejeitados=%d; erros_GoPlus=%d; "
+        "fila_prioritária=%d; fila_com_adaptador_validado=%d.",
         len(network_summary), diagnostics["pools_received"], diagnostics["goplus_attempted"],
         diagnostics["pending_discovery_alerts"], diagnostics["approved_alerts"],
         diagnostics["goplus_rejected"], diagnostics["goplus_errors"],
+        diagnostics["priority_queue_market_eligible"],
+        diagnostics["priority_queue_validated_adapter"],
     )
     return alerts
