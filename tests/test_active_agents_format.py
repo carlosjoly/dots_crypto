@@ -41,6 +41,8 @@ class ActiveAgentsFormattingTests(unittest.TestCase):
                     self.assertIn("Calibração: NÃO CALIBRADA", message)
                     self.assertIn("Eficácia: N/A (não comprovada)", message)
                     self.assertIn("Aprovação: NÃO APROVADA", message)
+                    self.assertIn("risco: informativo", message)
+                    self.assertTrue(message.endswith("Alerta: informativo"))
                     self.assertNotIn("Motivos:", message)
                     continue
                 if agent.startswith(("Bot D", "Bot E")):
@@ -52,6 +54,8 @@ class ActiveAgentsFormattingTests(unittest.TestCase):
                     self.assertIn("Calibração: NÃO CALIBRADA", message)
                     self.assertIn("Eficácia: N/A (não comprovada)", message)
                     self.assertIn("Aprovação: NÃO APROVADA", message)
+                    self.assertIn("risco: informativo", message)
+                    self.assertTrue(message.endswith("Alerta: informativo"))
                     self.assertNotIn("Motivos:", message)
                     self.assertNotIn("RISCO:", message)
                     self.assertNotIn("CONFIANÇA:", message)
@@ -65,7 +69,9 @@ class ActiveAgentsFormattingTests(unittest.TestCase):
                 self.assertIn("Motivos:", message)
                 self.assertIn("Referências técnicas:", message)
                 self.assertIn("CONFIANÇA: não calibrada.", message)
-                self.assertIn("RISCO: Estratégia experimental", message)
+                self.assertIn("risco: informativo", message)
+                self.assertTrue(message.endswith("Alerta: informativo"))
+                self.assertIn("STATUS: EXPERIMENTAL — NÃO APROVADO PARA EXECUÇÃO.", message)
                 self.assertIn("31/10/2026 às 14:14:59 (UTC-3)", message)
                 self.assertIn("- Variação: +0,023%.", message)
                 self.assertIn("- RSI: 60,2.", message)
@@ -95,7 +101,6 @@ class ActiveAgentsFormattingTests(unittest.TestCase):
                 self.assertNotIn("com .", message.lower())
                 self.assertNotIn("com;", message.lower())
 
-
     def test_bot_d_missing_metrics_remain_explicit_and_unapproved(self):
         alert = dict(
             self.BASE,
@@ -109,6 +114,8 @@ class ActiveAgentsFormattingTests(unittest.TestCase):
         self.assertIn("Calibração: NÃO CALIBRADA", message)
         self.assertIn("Eficácia: N/A (não comprovada)", message)
         self.assertIn("Aprovação: NÃO APROVADA", message)
+        self.assertIn("risco: informativo", message)
+        self.assertTrue(message.endswith("Alerta: informativo"))
 
     def test_bot_e_missing_metrics_and_references_are_not_invented(self):
         alert = dict(
@@ -125,6 +132,8 @@ class ActiveAgentsFormattingTests(unittest.TestCase):
         self.assertIn("Objetivo (ilustrativo): US$ N/D", message)
         self.assertIn("Eficácia: N/A (não comprovada)", message)
         self.assertIn("Aprovação: NÃO APROVADA", message)
+        self.assertIn("risco: informativo", message)
+        self.assertTrue(message.endswith("Alerta: informativo"))
 
 
 if __name__ == "__main__":
