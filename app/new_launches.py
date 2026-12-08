@@ -815,18 +815,9 @@ def scan_new_launches(cfg):
             # chain-level token checks independently of the pool's DEX adapter.
             # The runner still blocks Telegram unless the exact on-chain adapter
             # and independent LP verifier are validated for that network/DEX.
-            token = _select_token(pool, settings["quote_symbols"])
-            if not token:
-                diagnostics["invalid_token_or_address"] += 1
-                continue
-            identity = f"{chain_id}:{token['address']}"
-            if identity in seen or identity in checked_this_cycle:
-                diagnostics["already_seen"] += 1
-                continue
-            if not _review_recheck_due(identity, review_state, now, review_recheck_minutes):
-                diagnostics["review_cooldown"] += 1
-                continue
-
+            # Evaluate and persist market filters for every discovered pool before
+            # token-level deduplication. Multiple pools may represent the same token;
+            # one duplicate must not leave the other pool diagnostics unevaluated.
             eligible, market_reason = _market_eligibility(pool, cfg, now)
             if not eligible:
                 pool_record["market_filter_result"] = "rejected"
@@ -855,6 +846,19 @@ def scan_new_launches(cfg):
                 if pool_record["onchain_adapter_status"] == "validated_scope"
                 else "P1_SCREEN_ONLY_ADAPTER"
             )
+
+            token = _select_token(pool, settings["quote_symbols"])
+            if not token:
+                diagnostics["invalid_token_or_address"] += 1
+                continue
+            identity = f"{chain_id}:{token['address']}"
+            if identity in seen or identity in checked_this_cycle:
+                diagnostics["already_seen"] += 1
+                continue
+            if not _review_recheck_due(identity, review_state, now, review_recheck_minutes):
+                diagnostics["review_cooldown"] += 1
+                continue
+
             diagnostics["market_eligible"] += 1
             diagnostics["priority_queue_market_eligible"] += 1
             if pool_record["onchain_adapter_status"] == "validated_scope":
