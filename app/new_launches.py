@@ -464,6 +464,35 @@ def _market_eligibility(pool, cfg, now=None):
         return False, "número de transações de 24h abaixo do mínimo ou não informado"
     return True, "filtros básicos de mercado aprovados"
 
+
+
+def _candidate_priority_key(pool, network, cfg, adapter_networks, adapter_dexes, now=None):
+    """Order work only; this score never changes market/security approval gates."""
+    eligible, _ = _market_eligibility(pool, cfg, now)
+    dex_name = str(pool.get("dex") or "N/D").strip().casefold()
+    has_validated_adapter = network in adapter_networks and dex_name in adapter_dexes
+    liquidity = _number(pool.get("liquidity_usd")) or 0.0
+    volume = _number(pool.get("volume_24h_usd")) or 0.0
+    txns = pool.get("txns_24h") or {}
+    txn_count = 0.0
+    if isinstance(txns, dict):
+        buys = _number(txns.get("buys"))
+        sells = _number(txns.get("sells"))
+        if buys is not None and sells is not None:
+            txn_count = buys + sells
+    # Market-qualified pools are examined first; among them, the validated
+    # adapter scope gets first access to the bounded GoPlus budget. Remaining
+    # candidates are ranked by observed market depth, never by missing data.
+    return (
+        0 if eligible else 1,
+        0 if has_validated_adapter else 1,
+        -liquidity,
+        -volume,
+        -txn_count,
+        str(pool.get("pool_id") or ""),
+    )
+
+
 def _load_seen(path):
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -671,6 +700,7 @@ def scan_new_launches(cfg):
         "pending_discovery_alerts": 0,
         "approved_alerts": 0,
         "adapter_unvalidated_screened": 0,
+        "goplus_auth_configured": False,
     }
 
     if bool(env.get("goplus_app_key")) != bool(env.get("goplus_app_secret")):
@@ -690,6 +720,20 @@ def scan_new_launches(cfg):
         str(value).strip().casefold()
         for value in settings.get("alert_eligible_dexes", ["Pancakeswap V2 (BSC)"])
     }
+    # Spend the bounded security-check budget first on pools whose exact
+    # network/DEX already has a validated on-chain authorization adapter.
+    discovery_networks = sorted(
+        discovery_networks,
+        key=lambda item: (0 if item in adapter_networks else 1, str(item)),
+    )
+    diagnostics["goplus_auth_configured"] = bool(
+        env.get("goplus_app_key") and env.get("goplus_app_secret")
+    )
+    if not diagnostics["goplus_auth_configured"]:
+        log.warning(
+            "Bot F GoPlus: credenciais de aplicação não configuradas; "
+            "consultas públicas podem ter limites menores. Nenhum critério será relaxado."
+        )
     for network in discovery_networks:
         network_slug = gecko_network_id(network)
         network_summary[network] = {
@@ -717,6 +761,12 @@ def scan_new_launches(cfg):
         finally:
             time.sleep(REQUEST_INTERVAL_SECONDS)
 
+        pools = sorted(
+            pools,
+            key=lambda item: _candidate_priority_key(
+                item, network, cfg, adapter_networks, adapter_dexes, now
+            ),
+        )
         for pool in pools:
             liquidity_class, parsed_liquidity = _classify_liquidity(
                 pool.get("liquidity_usd"), settings["min_liquidity_usd"]
@@ -798,6 +848,11 @@ def scan_new_launches(cfg):
 
             pool_record["market_filter_result"] = "passed"
             pool_record["market_filter_reason"] = market_reason
+            pool_record["screening_priority"] = (
+                "P0_VALIDATED_ADAPTER"
+                if pool_record["onchain_adapter_status"] == "validated_scope"
+                else "P1_SCREEN_ONLY_ADAPTER"
+            )
             diagnostics["market_eligible"] += 1
             network_summary[network]["market_eligible"] += 1
             checked_this_cycle.add(identity)
